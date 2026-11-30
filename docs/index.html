@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Interactive research demonstration of censored Poisson demand forecasting and inventory replenishment."><title>StockoutZero AI | Research demo</title>
+<style>
+:root{color-scheme:light;--ink:#192a35;--muted:#546875;--accent:#135f52;--line:#d7e2df;--bg:#f3f7f5}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}header{padding:18px max(20px,calc((100vw - 1100px)/2));background:#fff;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}a{color:var(--accent)}main{max-width:1140px;margin:30px auto;padding:0 20px}h1{font-size:clamp(26px,4vw,42px);line-height:1.14;margin:8px 0}h2{font-size:20px;margin:0 0 12px}p{margin:8px 0 16px}.muted,small{color:var(--muted)}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;font-weight:750;color:var(--accent)}.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;min-width:0}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button{font:inherit;font-weight:650;border:1px solid var(--line);border-radius:7px;padding:8px 13px;background:white;color:var(--ink);cursor:pointer}button.primary{background:var(--accent);color:white;border-color:var(--accent);width:100%;padding:12px}button:disabled{opacity:.6;cursor:wait}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #48ad99;outline-offset:2px}textarea,input{font:inherit;border:1px solid var(--line);border-radius:7px;padding:10px;width:100%;background:white;color:var(--ink)}textarea{font:13px/1.6 ui-monospace,monospace;min-height:235px;resize:vertical}.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}label{font-size:13px;font-weight:650}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.metric{border:1px solid var(--line);padding:12px;border-radius:8px}.metric strong{font-size:clamp(20px,3vw,28px);display:block;color:var(--accent);overflow-wrap:anywhere}.metric small{display:block;font-size:12px}.notice{background:#edf4ef;border:1px solid var(--line);border-radius:8px;padding:12px;overflow-wrap:anywhere}.error{background:#fff2f0;color:#8b251e}.status{font-size:13px;color:var(--muted)}footer{max-width:1140px;margin:22px auto;padding:0 20px 25px;font-size:13px;color:var(--muted)}@media(max-width:800px){.grid{grid-template-columns:1fr}.panel{padding:16px}}@media(max-width:420px){.controls{grid-template-columns:1fr}.metrics{grid-template-columns:1fr}}
+</style></head>
+<body><header><strong>StockoutZero AI</strong><span class="eyebrow">Research prototype · Browser demo</span><a href="https://github.com/Dinesh0401/StockoutZero-AI">Source repository</a></header>
+<main><div class="eyebrow">Inventory intelligence</div><h1>Sales are not always demand.</h1><p class="muted">Estimate latent customer demand when limited stock hides potential sales. This interactive demo runs the original Phase 2B Python/SciPy forecasting engine in your browser; it does not place orders or call a hosted FastAPI service.</p>
+<div class="grid"><section class="panel"><h2>01 / Inventory observations</h2><p class="muted">Enter a JSON array of daily observations. Use null for unknown availability. A day with zero available stock does not identify demand.</p>
+<div class="buttons"><button id="mixed">Mixed availability</button><button id="full">Uncensored history</button><button id="censored">All censored</button></div>
+<label for="input">Daily sales and available stock</label><textarea id="input" spellcheck="false"></textarea>
+<div class="controls"><label>Lead time (days)<input id="lead" type="number" min="1" max="90" step="1" value="7"></label><label>On hand (units)<input id="hand" type="number" min="0" max="1000000" step="1" value="10"></label><label>Case pack (units)<input id="pack" type="number" min="1" max="10000" step="1" value="6"></label></div>
+<button class="primary" id="run" disabled>Estimate &amp; recommend</button><p class="status" id="runtime" role="status">Loading Python and SciPy (first visit may take a moment)…</p>
+<button id="retry" hidden>Retry engine loading</button></section>
+<section class="panel"><h2>02 / Decision result</h2><p id="state" class="notice" role="status">Choose a sample and run the model.</p>
+<div class="metrics"><div class="metric"><small>Estimated daily demand</small><strong id="mean">—</strong><small>Units per day</small></div><div class="metric"><small>Recommended reorder</small><strong id="reorder">—</strong><small>Units, rounded to whole cases</small></div><div class="metric"><small>Daily demand P10–P90</small><strong id="quantiles">—</strong><small>Predictive quantiles</small></div><div class="metric"><small>90% mean interval</small><strong id="interval">—</strong><small>Profile-likelihood parameter uncertainty</small></div><div class="metric"><small>Usable observations</small><strong id="usable">—</strong></div><div class="metric"><small>Stockout-censored observations</small><strong id="censoredCount">—</strong></div><div class="metric"><small>Naive usable sales mean</small><strong id="naive">—</strong><small>Descriptive comparator only</small></div><div class="metric"><small>Daily median P50</small><strong id="median">—</strong></div></div>
+<p class="muted">The stationary Poisson assumption is a research baseline. All-censored histories cannot identify a finite demand mean; the engine abstains. Reorder quantities are decision support, not purchase instructions. Sample observations are fictitious.</p></section></div>
+<section class="panel" style="margin-top:20px"><h2>03 / Research method</h2><p>Observed sales are the minimum of latent demand and available stock. Non-stockout days contribute a Poisson probability mass; positive-stock sell-outs contribute a Poisson survival probability. The model maximizes the combined censored likelihood and reports separate predictive quantiles and parameter uncertainty.</p><p class="muted">The browser demo exposes the merged Phase 2B model only. Hierarchical demand, uncertain inventory and audit-policy experiments remain separate research work. No merchant pilot or production accuracy is claimed.</p><a href="https://github.com/Dinesh0401/StockoutZero-AI/blob/main/backend/app/forecast.py">Forecast source</a> · <a href="https://github.com/Dinesh0401/StockoutZero-AI/blob/main/docs/PHASE2B_CLOSEOUT.md">Research closeout</a> · <a href="https://github.com/Dinesh0401/StockoutZero-AI/pull/4">Phase 3 research PR</a></section>
+</main><footer>Engine snapshot: a440b21052cae048f5e81a8921f3d675559e2fd5 · Pyodide 0.27.7 · Calculations run locally in your browser. Network access to the runtime CDN is required; do not enter confidential merchant records.</footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const samples={
+ mixed:[[20,25],[10,10],[0,0],[22,30],[18,25],[7,7],[21,30],[12,12],[19,25],[16,25],[0,null],[20,25]],
+ full:[[20,40],[22,40],[18,40],[21,40],[19,40],[16,40],[20,40],[23,40]],
+ censored:[[10,10],[7,7],[12,12],[0,0],[5,5],[8,8],[9,9]]
+};
+function sample(name){$("input").value=JSON.stringify(samples[name].map(([sales,available_stock])=>({sales,available_stock})),null,2);}
+for(const name of Object.keys(samples))$(name).addEventListener("click",()=>sample(name));
+sample("mixed");
+let worker,ready=false,busy=false,requestTimer,initTimer,submitted;
+function display(id,value){$(id).textContent=value===null||value===undefined?"—":String(value);}
+function setStatus(message,error=false){$("state").textContent=message;$("state").className=error?"notice error":"notice";}
+function clearMetrics(){for(const id of ["mean","reorder","quantiles","interval","usable","censoredCount","naive","median"])display(id,null);}
+function failed(message){clearTimeout(requestTimer);clearTimeout(initTimer);if(worker)worker.terminate();worker=null;ready=false;busy=false;$("run").disabled=true;$("runtime").textContent="Engine unavailable. Check your internet connection and retry.";$("retry").hidden=false;setStatus(message,true);}
+function start(){if(worker)worker.terminate();clearTimeout(initTimer);clearTimeout(requestTimer);ready=false;busy=false;$("retry").hidden=true;$("run").disabled=true;$("runtime").textContent="Loading Python and SciPy…";
+ try{worker=new Worker("./demo-worker.js");}catch(e){failed(String(e));return;}
+ initTimer=setTimeout(()=>failed("The runtime did not load within two minutes."),120000);
+ worker.onerror=e=>failed(e.message||"Browser worker failed.");
+ worker.onmessage=({data})=>{
+  if(data.type==="ready"){clearTimeout(initTimer);ready=true;$("run").disabled=false;$("runtime").textContent="Python/SciPy engine ready. No backend server required.";return;}
+  if(data.type==="error"&&!ready){failed(data.message);return;}
+  clearTimeout(requestTimer);busy=false;$("run").disabled=!ready;
+  if(data.type==="error"){clearMetrics();setStatus(data.message,true);return;}
+  if(data.type!=="result"){setStatus("Unexpected runtime response.",true);return;}
+  const d=data.result;display("mean",d.estimated_daily_demand);display("reorder",d.suggested_units===null?"Abstain":d.suggested_units);display("quantiles",d.p10===null?null:d.p10+"–"+d.p90);display("interval",d.mean_interval_90?d.mean_interval_90.join("–"):null);display("usable",d.usable_observations);display("censoredCount",d.censored_observations);display("median",d.p50);const rows=submitted.observations.filter(r=>r.available_stock>0);display("naive",rows.length?(rows.reduce((s,r)=>s+r.sales,0)/rows.length).toFixed(2):null);setStatus(d.status.replaceAll("_"," ")+(d.warning?" — "+d.warning:""));
+ };worker.postMessage({type:"init"});
+}
+function integer(value,min,max,label){if(!Number.isSafeInteger(value)||value<min||value>max)throw new Error(label+" must be a whole number between "+min+" and "+max+".");return value;}
+$("run").addEventListener("click",()=>{
+ if(!ready||busy)return;
+ try{
+ const observations=JSON.parse($("input").value);
+ if(!Array.isArray(observations)||observations.length<1||observations.length>180)throw new Error("Provide a JSON array with 1–180 observations.");
+ for(const [i,row] of observations.entries()){if(!row||typeof row!=="object"||Array.isArray(row))throw new Error("Invalid observation "+(i+1));integer(row.sales,0,10000,"Sales");if(row.available_stock!==null){integer(row.available_stock,0,10000,"Available stock");if(row.sales>row.available_stock)throw new Error("Sales cannot exceed known available stock.");}}
+ const field=(id,min,max,label)=>{if(!$(id).value.trim())throw new Error(label+" is required.");return integer(Number($(id).value),min,max,label);};
+ submitted={observations,lead_time_days:field("lead",1,90,"Lead time"),on_hand:field("hand",0,1000000,"On hand"),case_pack:field("pack",1,10000,"Case pack")};
+ busy=true;$("run").disabled=true;clearMetrics();setStatus("Fitting censored demand likelihood…");requestTimer=setTimeout(()=>failed("Calculation timed out. Try a smaller or simpler history."),60000);worker.postMessage({type:"estimate",payload:submitted});
+ }catch(e){clearMetrics();setStatus(e.message,true);}
+});
+$("retry").addEventListener("click",start);
+start();
+</script></body></html>
